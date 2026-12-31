@@ -8,6 +8,9 @@ the subtitle is shown. Each subtitle stays up for its word count ÷ 2.5 seconds 
 starts with a 1.5-second title card. The timings in `walkthrough.srt` are measured during
 the recording, so they match the video exactly.
 
+The published video also has an AI-generated voiceover that reads these subtitles. It was
+added after the recording and is not part of `make walkthrough`.
+
 Columns: **Cue** (the recorder's step id), **Subtitle** (shown on screen), **On screen**
 (what happens before and while it shows).
 

@@ -69,6 +69,7 @@ by giving Claude Code a new prompt, so every change is in docs/prompts.md and th
 | 2026-11-14 | Visual redesign (pastel) | Claude Code (Claude Opus 5.5) | Style inspired by a reference screenshot (not copied): cream page, black sidebar, pastel summary blocks, pill buttons; Radix Select, searchable document picker, date range with presets and calendar, filter toolbar with chips, reasons on disabled buttons; WCAG AA contrast measured; before/after screenshots. | Chose the visual direction from a reference screenshot (style only, not copied). |
 | 2026-11-15 | Submission readiness | Claude Code (Claude Opus 5.5) | API keys behind a server-side Next.js proxy, Redis rate limits, security headers and strict CORS, hardened containers; dependency audits and a full-history secret scan; threat model; architecture diagrams; test report with coverage; this disclosure and docs/prompts.md; README rewrite; fresh-clone check; clean-up and v1.0.0 tag. | Reviewed the security, documentation and fresh-clone results; filled in the build prompts in docs/prompts.md. |
 | 2026-11-15 | Walkthrough video | Claude Code (Claude Opus 5.5) | Automate the screen recording with Playwright from my scene-by-scene script (docs/walkthrough/script.md), with subtitles generated from the same script; no voice. `make walkthrough` records it on an isolated stack. | Wrote the script; uploaded the recording to Google Drive and linked it from the README. |
+| 2026-12-31 | Walkthrough voiceover | Claude Code (Claude Opus 5.6), Kokoro text-to-speech | Add an AI-generated voiceover that reads the subtitles, timed to `walkthrough.srt`. The picture is unchanged. | Chose the voice; uploaded the video to YouTube. |
 
 ## Prompt design (step 3b)
 
@@ -324,9 +325,12 @@ Why the extraction prompt looks the way it does:
   holds while the subtitle shows (2.5 words per second, at least 2 seconds). `make
   walkthrough` regenerates everything on a fresh, isolated stack with synthetic data only
   and the real LLM provider.
-- **Silent, subtitles only.** No voice or music. The subtitles are burned in with ffmpeg,
+- **Recorded silent.** `make walkthrough` adds no voice or music. The subtitles are burned in with ffmpeg,
   and also written to `walkthrough.srt` with the timings measured during the recording.
   Video files are never committed (`walkthrough-output/` is git-ignored).
+- **AI voiceover, added afterwards.** The published video has a synthetic voice (Kokoro, run
+  locally) that reads the subtitles, timed to the `.srt` file. This step is not part of
+  `make walkthrough`.
 - **It found a real crash.** The first full run failed: the API process died with a
   segmentation fault when several page thumbnails were rendered at once, because PDFium is
   not thread-safe and previews render in a thread pool. On the dev stack Docker restarted
