@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # The same image and commands as `make lint` and `make test-report`: Python 3.12, Tesseract
+  # and a real Postgres with pgvector. No LLM key is set, so nothing calls an AI provider.
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env from the template
+        run: make env
+
+      - name: Build the backend image
+        run: docker compose build api
+
+      - name: Ruff lint and format check
+        run: docker compose run --rm --no-deps api sh -c "ruff check . && ruff format --check ."
+
+      - name: Start Postgres
+        run: docker compose up -d --wait postgres
+
+      # -m "" includes the slow tests (real embedding model, 1,000-page PDF).
+      # /docs is mounted for the test that checks docs/assistant-eval.md.
+      - name: Pytest
+        shell: bash # turns on pipefail, so a failing pytest fails the step despite `tee`
+        run: |
+          docker compose run --rm --no-deps -v "$PWD/docs:/docs:ro" api \
+            pytest -p no:cacheprovider -m "" --durations=10 | tee pytest.log
+
+      # Database tests skip themselves when Postgres is unreachable. Without this check, a
+      # broken database would look like a passing run.
+      - name: No test was skipped
+        run: |
+          if tail -n 1 pytest.log | grep -q skipped; then
+            echo "::error::Some backend tests were skipped, see the Pytest step"
+            exit 1
+          fi
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
